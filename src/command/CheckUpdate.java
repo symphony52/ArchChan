@@ -1,13 +1,17 @@
 package command;
-import service.PacmanService;
+import java.io.IOException;
 import java.util.List;
-import java.util.Scanner;
+
+import service.PacmanService;
 
 public class CheckUpdate { 
 
-    private PacmanService pacmanService = new PacmanService();
-    
-    public List<String> CheckUpdates(){ 
+      private PacmanService pacmanService;
+
+    public CheckUpdate(PacmanService pacmanService) {
+        this.pacmanService = pacmanService;
+    }
+    public List<String> CheckUpdates() throws IOException, InterruptedException { 
          return pacmanService.checkUpdate(); 
 
     }

@@ -1,16 +1,17 @@
 package command;
-import service.PacmanService;
+
 import java.util.List;
-import java.util.Scanner;
 
-public class SearchPackage { 
+import service.PacmanService;
+public class SearchPackage {
 
-    private PacmanService pacmanService = new PacmanService();
-    private Scanner scanner = new Scanner(System.in);
-    
-    public List<String> SearchPackages(){ 
-         String packageName = scanner.nextLine();
-         return pacmanService.searchPackage(packageName); 
+    private PacmanService pacmanService;
 
+    public SearchPackage(PacmanService pacmanService) {
+        this.pacmanService = pacmanService;
+    }
+
+    public List<String> searchPackages(String packageName) {
+        return pacmanService.search(packageName);
     }
 }
