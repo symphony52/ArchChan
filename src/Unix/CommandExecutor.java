@@ -6,7 +6,6 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 
-// Получаем какуе то команду и выполняем ее
 public class CommandExecutor {
  
     public List<String> executeCommand(Command command) throws IOException, InterruptedException {
@@ -15,24 +14,44 @@ public class CommandExecutor {
 
         ProcessBuilder builder =
                 new ProcessBuilder(command.getCommand());
+        builder.redirectErrorStream(true);
 
         Process process = builder.start(); 
       
         
      try (
-    BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-    BufferedReader errorReader = new BufferedReader(new InputStreamReader(process.getErrorStream()))
+    BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))
 ) {
     String line;
     while ((line = reader.readLine()) != null) {
         result.add(line);
     }
-    while ((line = errorReader.readLine()) != null) {
-        result.add(line);
-    }
 }
 
-  process.waitFor();
+        int exitCode = process.waitFor();
+        if (exitCode != 0 && result.isEmpty()) {
+            result.add("WARN: Command exited with code " + exitCode + ".");
+        }
         return result;
+    }
+
+    public int executeInteractiveCommand(Command command) throws IOException, InterruptedException {
+        ProcessBuilder builder = new ProcessBuilder(command.getCommand());
+        builder.inheritIO();
+
+        Process process = builder.start();
+        return process.waitFor();
+    }
+
+    public boolean isCommandAvailable(String commandName) {
+        try {
+            Process process = new ProcessBuilder("which", commandName).start();
+            return process.waitFor() == 0;
+        } catch (IOException e) {
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 }

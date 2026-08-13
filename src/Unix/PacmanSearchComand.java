@@ -6,4 +6,5 @@ public class PacmanSearchComand extends Command {
         command.add("-Ss");
         command.add(packageName);
     }
+  
 }

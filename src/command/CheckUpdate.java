@@ -15,4 +15,8 @@ public class CheckUpdate {
          return pacmanService.checkUpdate(); 
 
     }
+
+    public void InstallAllUpdates() {
+         pacmanService.installAllUpdates();
+    }
 }

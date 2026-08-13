@@ -10,14 +10,14 @@ import command.ShowInstalledPackage;
 
 public class CommandHandler {
 
-    private SearchPackage searchPackage;
-    private CheckUpdate checkUpdate;
-    private CleanCache cleanCache;
-    private FindUnusedPackages findUnusedPackages;
-    private ShowPackageInfo showPackageInfo;
-    private ShowInstalledPackage showInstalledPackage;
+    private final SearchPackage searchPackage;
+    private final CheckUpdate checkUpdate;
+    private final CleanCache cleanCache;
+    private final FindUnusedPackages findUnusedPackages;
+    private final ShowPackageInfo showPackageInfo;
+    private final ShowInstalledPackage showInstalledPackage;
 
-    private Scanner scanner;
+    private final Scanner scanner;
 
     public CommandHandler(
             SearchPackage searchPackage,
@@ -37,56 +37,73 @@ public class CommandHandler {
         this.scanner = scanner;
     }
 
-    public void handle(String command) {
+    public void handle(int command) {
 
-        switch (command) {
+        try {
+            switch (command) {
 
-            case "1 - Search":
-                System.out.print("Enter package name: ");
-                String packageName = scanner.nextLine();
-                printResult(searchPackage.searchPackages(packageName));
-                break;
+                case 1:
+                    String packageName = readPackageName();
+                    if (!packageName.isEmpty()) {
+                        TerminalUi.printSection("Search results");
+                        TerminalUi.printResult(searchPackage.searchPackages(packageName));
+                    }
+                    break;
 
-            case "":
-                try {
-                    printResult(checkUpdate.CheckUpdates());
-                } catch (IOException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-                break;
+                case 2:
+                    TerminalUi.printSection("Available updates");
+                    TerminalUi.printResult(checkUpdate.CheckUpdates());
+                    break;
 
-            case "3 - ShowInstalledPackages":
-               
-                    printResult(showInstalledPackage.ShowInstalledPackages());
-             
-                break;
+                case 3:
+                    TerminalUi.printSection("Installed packages");
+                    TerminalUi.printResult(showInstalledPackage.ShowInstalledPackages());
+                    break;
 
-            case "4 - FindUnusedPackages":
-               
-                    printResult(findUnusedPackages.FindUnusedPackages());
-            
-                break;
+                case 4:
+                    TerminalUi.printSection("Unused packages");
+                    TerminalUi.printResult(findUnusedPackages.FindUnusedPackages());
+                    break;
 
-            case "5 - CleanCache":
-              
+                case 5:
+                    TerminalUi.printSection("Clean cache");
                     cleanCache.CleanCache();
-        
-                break;
+                    TerminalUi.printSuccess("Cache command finished.");
+                    break;
 
-            case "6 - PackageInfo":
-                System.out.print("Enter package name: ");
-                String infoPackageName = scanner.nextLine();
-                printResult(showPackageInfo.showPackageInfo(infoPackageName));
-                break;
+                case 6:
+                    String infoPackageName = readPackageName();
+                    if (!infoPackageName.isEmpty()) {
+                        TerminalUi.printSection("Package info");
+                        TerminalUi.printResult(showPackageInfo.showPackageInfo(infoPackageName));
+                    }
+                    break;
 
-            default:
-                System.out.println("Invalid command");
+                case 7:
+                    TerminalUi.printSection("Install all updates");
+                    checkUpdate.InstallAllUpdates();
+                    TerminalUi.printSuccess("Update command finished.");
+                    break;
+
+                default:
+                    TerminalUi.printWarning("Invalid command.");
+            }
+        } catch (IOException | InterruptedException e) {
+            Thread.currentThread().interrupt();
+            TerminalUi.printError("ERROR: Command was interrupted: " + e.getMessage());
+        } catch (RuntimeException e) {
+            TerminalUi.printError("ERROR: " + e.getMessage());
         }
     }
 
-    private void printResult(java.util.List<String> result) {
-        for (String line : result) {
-            System.out.println(line);
+    private String readPackageName() {
+        System.out.print("Enter package name: ");
+        String packageName = scanner.nextLine().trim();
+
+        if (packageName.isEmpty()) {
+            TerminalUi.printWarning("Package name cannot be empty.");
         }
+
+        return packageName;
     }
 }

@@ -7,7 +7,11 @@ import Unix.PacmanCleanCacheComand;
 import Unix.PacmanFindUnusedPackagesComand;
 import Unix.PacmanSearchComand;
 import Unix.PacmanPackageInfoComand;
+import Unix.PacmanInstallAllUpdates;
 import Unix.PacmanShowInstalledPackage;
+import Unix.PacmanShowPackagesInfoComand;
+import Unix.YayCheckUpdate;
+import Unix.YayInstallAllUpdates;
 import Unix.CommandExecutor;
 
 public class PacmanService implements Service  {
@@ -15,12 +19,33 @@ public class PacmanService implements Service  {
     private CommandExecutor executor = new CommandExecutor();
 
     public List<String> checkUpdate() throws IOException, InterruptedException {
-        return executor.executeCommand(new PacmanCheckUpdate());
+        ensureCommandAvailable("pacman");
+
+        List<String> updates = executor.executeCommand(new PacmanCheckUpdate());
+
+        if (executor.isCommandAvailable("yay")) {
+            List<String> aurUpdates = executor.executeCommand(new YayCheckUpdate());
+            if (!aurUpdates.isEmpty()) {
+                updates.add("AUR updates:");
+                updates.addAll(aurUpdates);
+            }
+            if (updates.isEmpty()) {
+                updates.add("No updates found.");
+            }
+        } else {
+            if (updates.isEmpty()) {
+                updates.add("No repo updates found.");
+            }
+            updates.add("WARN: yay is not installed; AUR updates were skipped.");
+        }
+
+        return updates;
        
     }
 
     public List<String> findUnusedPackages() {
         try {
+            ensureCommandAvailable("pacman");
             return executor.executeCommand(new PacmanFindUnusedPackagesComand());
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
@@ -28,10 +53,12 @@ public class PacmanService implements Service  {
     }
     
     public List<String> searchPackages(String packageName) throws IOException, InterruptedException {
+        ensureCommandAvailable("pacman");
         return executor.executeCommand(new PacmanSearchComand(packageName));
     }
     public List<String> showInstalledPackages() {
        try {
+           ensureCommandAvailable("pacman");
            return executor.executeCommand(new PacmanShowInstalledPackage());
        } catch (IOException | InterruptedException e) {
            throw new RuntimeException(e);
@@ -39,6 +66,7 @@ public class PacmanService implements Service  {
     }
     public List<String> showPackageInfo(String packageName) {
         try {
+            ensureCommandAvailable("pacman");
             return executor.executeCommand(new PacmanPackageInfoComand(packageName));
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
@@ -47,7 +75,22 @@ public class PacmanService implements Service  {
 
     public void cleanCache() {
         try {
-            executor.executeCommand(new PacmanCleanCacheComand());
+            ensureCommandAvailable("pacman");
+            executor.executeInteractiveCommand(new PacmanCleanCacheComand());
+        } catch (IOException | InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void installAllUpdates() {
+        try {
+            ensureCommandAvailable("pacman");
+            if (executor.isCommandAvailable("yay")) {
+                executor.executeInteractiveCommand(new YayInstallAllUpdates());
+            } else {
+                System.out.println("yay is not installed; installing repo updates with pacman only.");
+                executor.executeInteractiveCommand(new PacmanInstallAllUpdates());
+            }
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
         }
@@ -64,20 +107,31 @@ public class PacmanService implements Service  {
 
     @Override
     public List<String> checkUpdates() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'checkUpdates'");
+        try {
+            return checkUpdate();
+        } catch (IOException | InterruptedException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
     public List<String> showPackagesInfo() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'showPackagesInfo'");
+        try {
+            ensureCommandAvailable("pacman");
+            return executor.executeCommand(new PacmanShowPackagesInfoComand());
+        } catch (IOException | InterruptedException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @Override
     public List<String> packageInfo(String packageName) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'packageInfo'");
+        return showPackageInfo(packageName);
+    }
+
+    private void ensureCommandAvailable(String commandName) {
+        if (!executor.isCommandAvailable(commandName)) {
+            throw new RuntimeException(commandName + " is not installed or is not available in PATH.");
+        }
     }
 }
-

@@ -17,4 +17,6 @@ public interface Service {
 
     public void cleanCache() ;
 
+    public void installAllUpdates() ;
+
 }
