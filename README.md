@@ -32,7 +32,7 @@ javac -version
 Clone the project and run it:
 
 ```bash
-git clone <repository-url>
+git clone <https://github.com/symphony52/ArchChan>
 cd ArchPackageTracker
 ./run.sh
 ```
